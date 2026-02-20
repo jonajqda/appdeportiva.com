@@ -1,66 +1,52 @@
-
-var limitePlazas = 4; 
-var reservasRealizadas = 0;
-
-function reservar(actividad, horario, reservaInfoId) {
-  
-    if (limitePlazas <= 0) {
-        alert("Lo sentimos, las plazas para este día están llenas. No se pueden realizar más reservas.");
+function reservar(actividad, dia, onUpdate) {
+    if (actividad.plazas <= 0) {
+        alert("Lo sentimos, esta actividad ya no tiene plazas disponibles.");
         return;
     }
 
-    var nombre = prompt("Ingrese su nombre:");
-    var apellido = prompt("Ingrese su apellido:");
-    var edad = prompt("Ingrese su edad:");
-    var correo = prompt("Ingrese su correo electrónico:");
+    const nombre = prompt("Ingrese su nombre:");
+    const apellido = prompt("Ingrese su apellido:");
+    const edad = prompt("Ingrese su edad:");
+    const correo = prompt("Ingrese su correo electrónico:");
 
- 
     if (!nombre || !apellido || !edad || !correo) {
         alert("Por favor, complete todos los campos antes de continuar.");
-        return; 
+        return;
     }
 
-  
-    var codigoReserva = generarCodigoUnico();
+    const codigoReserva = generarCodigoUnico();
 
-    
-    limitePlazas--;
-    reservasRealizadas++;
+    actividad.plazas -= 1;
 
-
-    var reserva = {
-        nombre: nombre,
-        apellido: apellido,
-        edad: edad,
-        actividad: actividad,
-        horario: horario,
-        codigoReserva: codigoReserva,
-        correo: correo
+    const reserva = {
+        nombre,
+        apellido,
+        edad,
+        dia,
+        actividad: actividad.nombre,
+        horario: actividad.horario,
+        codigoReserva,
+        correo
     };
 
+    generarArchivoTexto(reserva);
+    alert(`Reserva confirmada para ${reserva.actividad}. Código: ${codigoReserva}`);
 
-    console.log(reserva);
-
-
-    if (limitePlazas === 0) {
-        alert("Lo sentimos, las plazas para este día están llenas. No se pueden realizar más reservas.");
-    } else {
-      
-        generarArchivoTexto(reserva);
+    if (typeof onUpdate === "function") {
+        onUpdate();
     }
 }
 
 function generarCodigoUnico() {
- 
-    var letras = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-    var numeros = "0123456789";
-    var codigo = "";
+    const letras = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const numeros = "0123456789";
+    let codigo = "";
 
-    for (var i = 0; i < 3; i++) {
+    for (let i = 0; i < 3; i += 1) {
         codigo += letras.charAt(Math.floor(Math.random() * letras.length));
     }
 
-    for (var j = 0; j < 3; j++) {
+    for (let j = 0; j < 3; j += 1) {
         codigo += numeros.charAt(Math.floor(Math.random() * numeros.length));
     }
 
@@ -68,26 +54,19 @@ function generarCodigoUnico() {
 }
 
 function generarArchivoTexto(reserva) {
+    const datosCompletos = reserva.nombre && reserva.apellido && reserva.edad && reserva.actividad
+        && reserva.horario && reserva.codigoReserva && reserva.correo;
 
-    if (!reserva.nombre || !reserva.apellido || !reserva.edad || !reserva.actividad || !reserva.horario || !reserva.codigoReserva || !reserva.correo) {
+    if (!datosCompletos) {
         alert("Error al generar el archivo. Por favor, complete todos los campos.");
         return;
     }
 
-    var texto = "Detalles de la Reserva:\n\n" +
-        "Nombre: " + reserva.nombre + "\n" +
-        "Apellido: " + reserva.apellido + "\n" +
-        "Edad: " + reserva.edad + "\n" +
-        "Actividad: " + reserva.actividad + "\n" +
-        "Horario: " + reserva.horario + "\n" +
-        "Código de reserva: " + reserva.codigoReserva + "\n" +
-        "Correo: " + reserva.correo;
+    const texto = `Detalles de la Reserva:\n\nNombre: ${reserva.nombre}\nApellido: ${reserva.apellido}\nEdad: ${reserva.edad}\nDía: ${reserva.dia}\nActividad: ${reserva.actividad}\nHorario: ${reserva.horario}\nCódigo de reserva: ${reserva.codigoReserva}\nCorreo: ${reserva.correo}`;
 
-    var blob = new Blob([texto], { type: 'text/plain' });
-
-
-    var link = document.createElement('a');
+    const blob = new Blob([texto], { type: "text/plain" });
+    const link = document.createElement("a");
     link.href = window.URL.createObjectURL(blob);
-    link.download = 'reserva.txt';
+    link.download = `reserva-${reserva.actividad.toLowerCase()}.txt`;
     link.click();
 }
